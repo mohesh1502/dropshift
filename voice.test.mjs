@@ -35,7 +35,7 @@ test('local TwiML and final speech turns reach a simulation only',async t=>{
     ws.send(JSON.stringify({type:'prompt',last:true,voicePrompt}))
     return JSON.parse((await pending)[0].toString())
   }
-  assert.match((await speak('Friday morning.')).token,/confirm or cancel/)
+  assert.match((await speak('Could you move my delivery to Friday before noon?')).token,/Friday morning.*confirm or cancel/)
   assert.match((await speak('Confirm.')).token,/No real delivery was changed/)
   assert.equal((await speak('Confirm')).type,'end')
   ws.close()

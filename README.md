@@ -8,6 +8,12 @@ Run `node --test test.mjs` and serve with `python -m http.server 8080 --bind 127
 
 `relay.mjs` handles [ConversationRelay events](https://www.twilio.com/docs/voice/conversationrelay/websocket-messages) in memory. One closure per call consumes final prompts, clears state on interruption and closes on a confirmed request. `dropshift.mjs` rechecks verification, parcel identity and slot availability on each turn. The request is a proposed action. No success receipt is invented.
 
-Live integration is pending. A trusted server must validate Twilio signatures, isolate sessions, verify access independently, persist requests with idempotency and return actual booking receipts. Test consented calls and interruption on an authorized number before claiming a working phone service.
+## ConversationRelay service
+
+`voice.mjs` accepts a Twilio form POST on `/voice`, returns TwiML and opens a separate ConversationRelay session on `/relay/`. Both endpoints validate the provider signature against the configured public origin. The demonstration uses an isolated sample parcel, a two-minute call limit and an explicit spoken simulation notice. It never connects to a real delivery account. The service does not store caller numbers, recordings or transcriptions.
+
+Use Node 24. Run `npm install --ignore-scripts` then `npm test` for an offline HTTP and WebSocket rehearsal with the official SDK and disposable test configuration. The test creates no phone calls. For live trials use an authorized HTTPS host with a WebSocket-capable TLS proxy, set PUBLIC_ORIGIN to the exact HTTPS origin without a trailing slash and supply TWILIO_AUTH_TOKEN through the host's secret manager. Never commit the token. Run `npm start`, and configure a provisioned Twilio voice number to POST to the origin's `/voice` path. The server binds to loopback by default. Use PORT and BIND_ADDRESS as the host requires.
+
+The Pages site hosts only the simulator. No live phone number, hosting account or call timing result is claimed. A real delivery service would also require independent customer verification, persistent idempotent requests and actual booking receipts. Test consented calls and interruptions before submitting the phone integration.
 
 MIT licensed. Gemini Neon High assisted ideation. Codex assisted implementation and tests.

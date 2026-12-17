@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DropShift · Delivery window simulator</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f3e9;color:#182f2e;font:16px/1.45 system-ui}main{max-width:1100px;margin:auto;padding:42px 24px}
+header,footer,.between{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+header{border-bottom:1px solid #b3b9ad;padding-bottom:16px}strong{font-size:22px;letter-spacing:-1px}b,small{font:700 12px/1.4 monospace;letter-spacing:1px}
+em{font:inherit;color:#d74a27}h1{font-size:clamp(30px,4vw,49px);line-height:1.15;letter-spacing:-1.8px;margin:22px 0}
+section{display:grid;grid-template-columns:1.25fr 1fr;gap:18px}article,aside{background:white;border:1px solid #d9dbd4;border-radius:21px;padding:22px}
+aside{background:#123f3c;color:white}button,input{padding:12px 15px;border-radius:10px;font:600 15px system-ui;border:1px solid #97aaa8;color:inherit;background:transparent}
+button{cursor:pointer}button:hover{outline:2px solid #e9794a}button:disabled{opacity:.45;cursor:default}
+#options,form,.tools{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}#options button{background:#ceffce;color:#123f3c;border:none}
+form input{width:10em;flex:1;color:#172c2b;background:white}#transcript{height:246px;overflow:auto;padding:10px 4px}
+#transcript p{padding:10px 14px;margin:7px 0;background:#ecf3ee;border-radius:12px;max-width:88%}
+#transcript .you{background:#ffdec9;margin-left:auto;width:fit-content}
+#status{border-radius:6px;background:#fff1db;padding:5px 9px;font:bold 13px monospace}footer{margin-top:14px;font-size:14px}
+a{color:inherit}.icon{display:inline-flex;background:#ff753b;width:29px;height:29px;justify-content:center;border-radius:8px;color:#172c2b}
+@media(max-width:720px){section{grid-template-columns:1fr}main{padding:20px 12px}#transcript{height:215px}button{min-height:42px}}
+</style></head><body><main>
+<header><strong><span class="icon">↳</span> DropShift</strong><b>LOCAL SIMULATION · SAMPLE PARCEL 032</b></header>
+<h1>Missed a delivery<em>?</em> Pick a new time.</h1>
+<section><article><div class="between"><b>CALL TRANSCRIPT</b><span id="status" role="status">Ready</span></div>
+<div id="transcript" role="log" aria-live="polite"></div><div class="between"><label><input type="checkbox" id="audio"> Read replies aloud</label><button id="reset">Restart</button></div></article>
+<aside><small>01 / AVAILABLE TIMES</small><div id="options"></div>
+<small>02 / CALLER RESPONSE</small>
+<form><input id="input" maxlength="100" placeholder="Type a reply" aria-label="Caller reply" required><button>Send</button></form>
+<div class="tools"><button id="confirm">Confirm</button><button id="cancel">Cancel</button></div>
+<div class="between"><small>TEST AN EDGE CASE</small><button id="expire">Expire slot</button></div>
+</aside></section>
+<footer><span>No calls or bookings. Try expiring a slot before confirming.</span><a href="https://github.com/mohesh1502/dropshift">Source and test protocol ↗</a></footer></main>
+<script type="module">
+import {conversation} from './relay.mjs'
+const $=id=>document.getElementById(id), log=$('transcript')
+let receive,slots,pending,ended
+function say(text,cls='') {
+ const line=document.createElement('p')
+ line.className=cls;line.textContent=text;log.appendChild(line);log.scrollTop=log.scrollHeight
+ if(!cls && $('audio').checked && window.speechSynthesis) {
+   speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(text))
+ }
+}
+function paint(){
+ $('expire').disabled=!pending||!slots.includes(pending)
+ $('options').replaceChildren(...slots.map(slot=>{
+   const btn=document.createElement('button')
+   btn.textContent=slot;btn.onclick=()=>send(slot);btn.disabled=ended;return btn
+ }))
+ for(const el of document.querySelectorAll('form input,form button,#confirm,#cancel'))el.disabled=ended
+}
+function send(text){
+ if(ended || !text.trim())return
+ const {turn,outbound}=receive({type:'prompt',voicePrompt:text,last:true})
+ say(text,'you');say(outbound.token)
+ pending=turn.pending;ended=turn.action==='request'
+ $('status').textContent=ended?'Simulated request · '+turn.slot:turn.action
+ $('input').value='';paint()
+}
+function start(){
+ window.speechSynthesis?.cancel()
+ ended=false;pending=null;slots=['Thursday after six','Friday morning']
+ receive=conversation(()=>({verified:true,parcel:'032',slots}))
+ receive({type:'setup'});log.replaceChildren();$('status').textContent='Ready';$('input').value=''
+ say('Your demo parcel is verified. Which delivery time works for you?');paint()
+}
+$('reset').onclick=start
+$('confirm').onclick=()=>send('Confirm')
+$('cancel').onclick=()=>send('Cancel')
+$('expire').onclick=()=>{slots=slots.filter(s=>s!==pending);$('status').textContent='Slot expired';paint()}
+$('audio').onchange=()=>{if(!$('audio').checked)window.speechSynthesis?.cancel()}
+document.querySelector('form').onsubmit=e=>{e.preventDefault();send($('input').value)}
+start()
+</script></body></html>
